@@ -63,11 +63,14 @@ arma::field<arma::mat> sample_Q(
   
   cube   irf           = ir1_cpp(B, chol_Sigma, h, p);  // reduced-form irf
   
+  mat    F;  // stacked impulse responses up to the last zero-restricted horizon
+  if (has_zero) F = stacked_irf(Z, B, chol_Sigma, p);
+  
   bool   success       = false;
   mat    shocks;
   while (n_tries < max_tries && !success) {
     if (has_zero) {
-      Q = rzeroQ(Z, irf.slice(0));
+      Q = rzeroQ(Z, F);
     } else {
       if (Nf == 0) {
         Q = rortho_cpp(N);
@@ -103,7 +106,7 @@ arma::field<arma::mat> sample_Q(
       log_w += log_weight_narrative(T, sign_narrative, irf);  
     }
     if (has_zero) {
-      log_w += log_weight_zero(Z, B, h_invp, Q);
+      log_w += log_weight_zero(Z, B, h_invp, Q, p);
     }
     log_w_out = log_w;
   }

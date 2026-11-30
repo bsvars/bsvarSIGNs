@@ -59,8 +59,7 @@ autocorrelations.
 imposing:
 \itemize{
   \item sign restrictions on the structural matrix \eqn{B},
-  \item sign and zero restrictions on the zero-horizon impulse responses \eqn{\Theta_0 = B^{-1}},
-  \item sign restrictions on the impulse responses at other horizons \eqn{\Theta_i} for \eqn{i = 1, 2, \ldots},
+  \item sign and zero restrictions on the impulse responses \eqn{\Theta_i} for \eqn{i = 0, 1, 2, \ldots}, where \eqn{\Theta_0 = B^{-1}},
   \item sign restrictions on selected structural shocks \eqn{u_t},
   \item two types of sign restrictions on the historical decompositions.
 }

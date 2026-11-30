@@ -319,7 +319,7 @@ namespace bsvarSIGNs {
         return Rcpp::as<double >(rcpp_result_gen);
     }
 
-    inline arma::field<arma::mat> ZIRF(const arma::field<arma::mat>& Z, const arma::mat& irf_0) {
+    inline arma::field<arma::mat> ZIRF(const arma::field<arma::mat>& Z, const arma::mat& F) {
         typedef SEXP(*Ptr_ZIRF)(SEXP,SEXP);
         static Ptr_ZIRF p_ZIRF = NULL;
         if (p_ZIRF == NULL) {
@@ -329,7 +329,7 @@ namespace bsvarSIGNs {
         RObject rcpp_result_gen;
         {
             RNGScope RCPP_rngScope_gen;
-            rcpp_result_gen = p_ZIRF(Shield<SEXP>(Rcpp::wrap(Z)), Shield<SEXP>(Rcpp::wrap(irf_0)));
+            rcpp_result_gen = p_ZIRF(Shield<SEXP>(Rcpp::wrap(Z)), Shield<SEXP>(Rcpp::wrap(F)));
         }
         if (rcpp_result_gen.inherits("interrupted-error"))
             throw Rcpp::internal::InterruptedException();
@@ -340,17 +340,38 @@ namespace bsvarSIGNs {
         return Rcpp::as<arma::field<arma::mat> >(rcpp_result_gen);
     }
 
-    inline arma::colvec zero_restrictions(const arma::field<arma::mat>& Z, const arma::colvec vec_structural) {
-        typedef SEXP(*Ptr_zero_restrictions)(SEXP,SEXP);
+    inline arma::mat stacked_irf(const arma::field<arma::mat>& Z, const arma::mat& B, const arma::mat& Theta0, const int p) {
+        typedef SEXP(*Ptr_stacked_irf)(SEXP,SEXP,SEXP,SEXP);
+        static Ptr_stacked_irf p_stacked_irf = NULL;
+        if (p_stacked_irf == NULL) {
+            validateSignature("arma::mat(*stacked_irf)(const arma::field<arma::mat>&,const arma::mat&,const arma::mat&,const int)");
+            p_stacked_irf = (Ptr_stacked_irf)R_GetCCallable("bsvarSIGNs", "_bsvarSIGNs_stacked_irf");
+        }
+        RObject rcpp_result_gen;
+        {
+            RNGScope RCPP_rngScope_gen;
+            rcpp_result_gen = p_stacked_irf(Shield<SEXP>(Rcpp::wrap(Z)), Shield<SEXP>(Rcpp::wrap(B)), Shield<SEXP>(Rcpp::wrap(Theta0)), Shield<SEXP>(Rcpp::wrap(p)));
+        }
+        if (rcpp_result_gen.inherits("interrupted-error"))
+            throw Rcpp::internal::InterruptedException();
+        if (Rcpp::internal::isLongjumpSentinel(rcpp_result_gen))
+            throw Rcpp::LongjumpException(rcpp_result_gen);
+        if (rcpp_result_gen.inherits("try-error"))
+            throw Rcpp::exception(Rcpp::as<std::string>(rcpp_result_gen).c_str());
+        return Rcpp::as<arma::mat >(rcpp_result_gen);
+    }
+
+    inline arma::colvec zero_restrictions(const arma::field<arma::mat>& Z, const arma::mat& A0, const arma::mat& Aplus, const int p) {
+        typedef SEXP(*Ptr_zero_restrictions)(SEXP,SEXP,SEXP,SEXP);
         static Ptr_zero_restrictions p_zero_restrictions = NULL;
         if (p_zero_restrictions == NULL) {
-            validateSignature("arma::colvec(*zero_restrictions)(const arma::field<arma::mat>&,const arma::colvec)");
+            validateSignature("arma::colvec(*zero_restrictions)(const arma::field<arma::mat>&,const arma::mat&,const arma::mat&,const int)");
             p_zero_restrictions = (Ptr_zero_restrictions)R_GetCCallable("bsvarSIGNs", "_bsvarSIGNs_zero_restrictions");
         }
         RObject rcpp_result_gen;
         {
             RNGScope RCPP_rngScope_gen;
-            rcpp_result_gen = p_zero_restrictions(Shield<SEXP>(Rcpp::wrap(Z)), Shield<SEXP>(Rcpp::wrap(vec_structural)));
+            rcpp_result_gen = p_zero_restrictions(Shield<SEXP>(Rcpp::wrap(Z)), Shield<SEXP>(Rcpp::wrap(A0)), Shield<SEXP>(Rcpp::wrap(Aplus)), Shield<SEXP>(Rcpp::wrap(p)));
         }
         if (rcpp_result_gen.inherits("interrupted-error"))
             throw Rcpp::internal::InterruptedException();
@@ -361,17 +382,17 @@ namespace bsvarSIGNs {
         return Rcpp::as<arma::colvec >(rcpp_result_gen);
     }
 
-    inline arma::colvec g_fh(const arma::field<arma::mat>& Z, const arma::mat& A0, const arma::mat& Aplus) {
-        typedef SEXP(*Ptr_g_fh)(SEXP,SEXP,SEXP);
+    inline arma::colvec g_fh(const arma::field<arma::mat>& Z, const arma::mat& A0, const arma::mat& Aplus, const int p) {
+        typedef SEXP(*Ptr_g_fh)(SEXP,SEXP,SEXP,SEXP);
         static Ptr_g_fh p_g_fh = NULL;
         if (p_g_fh == NULL) {
-            validateSignature("arma::colvec(*g_fh)(const arma::field<arma::mat>&,const arma::mat&,const arma::mat&)");
+            validateSignature("arma::colvec(*g_fh)(const arma::field<arma::mat>&,const arma::mat&,const arma::mat&,const int)");
             p_g_fh = (Ptr_g_fh)R_GetCCallable("bsvarSIGNs", "_bsvarSIGNs_g_fh");
         }
         RObject rcpp_result_gen;
         {
             RNGScope RCPP_rngScope_gen;
-            rcpp_result_gen = p_g_fh(Shield<SEXP>(Rcpp::wrap(Z)), Shield<SEXP>(Rcpp::wrap(A0)), Shield<SEXP>(Rcpp::wrap(Aplus)));
+            rcpp_result_gen = p_g_fh(Shield<SEXP>(Rcpp::wrap(Z)), Shield<SEXP>(Rcpp::wrap(A0)), Shield<SEXP>(Rcpp::wrap(Aplus)), Shield<SEXP>(Rcpp::wrap(p)));
         }
         if (rcpp_result_gen.inherits("interrupted-error"))
             throw Rcpp::internal::InterruptedException();
@@ -382,38 +403,17 @@ namespace bsvarSIGNs {
         return Rcpp::as<arma::colvec >(rcpp_result_gen);
     }
 
-    inline arma::colvec g_fh_vec(const arma::field<arma::mat>& Z, const arma::colvec vec_structural) {
-        typedef SEXP(*Ptr_g_fh_vec)(SEXP,SEXP);
-        static Ptr_g_fh_vec p_g_fh_vec = NULL;
-        if (p_g_fh_vec == NULL) {
-            validateSignature("arma::colvec(*g_fh_vec)(const arma::field<arma::mat>&,const arma::colvec)");
-            p_g_fh_vec = (Ptr_g_fh_vec)R_GetCCallable("bsvarSIGNs", "_bsvarSIGNs_g_fh_vec");
-        }
-        RObject rcpp_result_gen;
-        {
-            RNGScope RCPP_rngScope_gen;
-            rcpp_result_gen = p_g_fh_vec(Shield<SEXP>(Rcpp::wrap(Z)), Shield<SEXP>(Rcpp::wrap(vec_structural)));
-        }
-        if (rcpp_result_gen.inherits("interrupted-error"))
-            throw Rcpp::internal::InterruptedException();
-        if (Rcpp::internal::isLongjumpSentinel(rcpp_result_gen))
-            throw Rcpp::LongjumpException(rcpp_result_gen);
-        if (rcpp_result_gen.inherits("try-error"))
-            throw Rcpp::exception(Rcpp::as<std::string>(rcpp_result_gen).c_str());
-        return Rcpp::as<arma::colvec >(rcpp_result_gen);
-    }
-
-    inline double log_volume_element(const arma::field<arma::mat>& Z, const arma::mat& A0, const arma::mat& Aplus) {
-        typedef SEXP(*Ptr_log_volume_element)(SEXP,SEXP,SEXP);
+    inline double log_volume_element(const arma::field<arma::mat>& Z, const arma::mat& A0, const arma::mat& Aplus, const int p) {
+        typedef SEXP(*Ptr_log_volume_element)(SEXP,SEXP,SEXP,SEXP);
         static Ptr_log_volume_element p_log_volume_element = NULL;
         if (p_log_volume_element == NULL) {
-            validateSignature("double(*log_volume_element)(const arma::field<arma::mat>&,const arma::mat&,const arma::mat&)");
+            validateSignature("double(*log_volume_element)(const arma::field<arma::mat>&,const arma::mat&,const arma::mat&,const int)");
             p_log_volume_element = (Ptr_log_volume_element)R_GetCCallable("bsvarSIGNs", "_bsvarSIGNs_log_volume_element");
         }
         RObject rcpp_result_gen;
         {
             RNGScope RCPP_rngScope_gen;
-            rcpp_result_gen = p_log_volume_element(Shield<SEXP>(Rcpp::wrap(Z)), Shield<SEXP>(Rcpp::wrap(A0)), Shield<SEXP>(Rcpp::wrap(Aplus)));
+            rcpp_result_gen = p_log_volume_element(Shield<SEXP>(Rcpp::wrap(Z)), Shield<SEXP>(Rcpp::wrap(A0)), Shield<SEXP>(Rcpp::wrap(Aplus)), Shield<SEXP>(Rcpp::wrap(p)));
         }
         if (rcpp_result_gen.inherits("interrupted-error"))
             throw Rcpp::internal::InterruptedException();
@@ -424,17 +424,17 @@ namespace bsvarSIGNs {
         return Rcpp::as<double >(rcpp_result_gen);
     }
 
-    inline double log_weight_zero(const arma::field<arma::mat>& Z, const arma::mat& B, const arma::mat& h_invp, const arma::mat& Q) {
-        typedef SEXP(*Ptr_log_weight_zero)(SEXP,SEXP,SEXP,SEXP);
+    inline double log_weight_zero(const arma::field<arma::mat>& Z, const arma::mat& B, const arma::mat& h_invp, const arma::mat& Q, const int p) {
+        typedef SEXP(*Ptr_log_weight_zero)(SEXP,SEXP,SEXP,SEXP,SEXP);
         static Ptr_log_weight_zero p_log_weight_zero = NULL;
         if (p_log_weight_zero == NULL) {
-            validateSignature("double(*log_weight_zero)(const arma::field<arma::mat>&,const arma::mat&,const arma::mat&,const arma::mat&)");
+            validateSignature("double(*log_weight_zero)(const arma::field<arma::mat>&,const arma::mat&,const arma::mat&,const arma::mat&,const int)");
             p_log_weight_zero = (Ptr_log_weight_zero)R_GetCCallable("bsvarSIGNs", "_bsvarSIGNs_log_weight_zero");
         }
         RObject rcpp_result_gen;
         {
             RNGScope RCPP_rngScope_gen;
-            rcpp_result_gen = p_log_weight_zero(Shield<SEXP>(Rcpp::wrap(Z)), Shield<SEXP>(Rcpp::wrap(B)), Shield<SEXP>(Rcpp::wrap(h_invp)), Shield<SEXP>(Rcpp::wrap(Q)));
+            rcpp_result_gen = p_log_weight_zero(Shield<SEXP>(Rcpp::wrap(Z)), Shield<SEXP>(Rcpp::wrap(B)), Shield<SEXP>(Rcpp::wrap(h_invp)), Shield<SEXP>(Rcpp::wrap(Q)), Shield<SEXP>(Rcpp::wrap(p)));
         }
         if (rcpp_result_gen.inherits("interrupted-error"))
             throw Rcpp::internal::InterruptedException();
@@ -445,7 +445,7 @@ namespace bsvarSIGNs {
         return Rcpp::as<double >(rcpp_result_gen);
     }
 
-    inline arma::mat rzeroQ(const arma::field<arma::mat>& Z, const arma::mat& irf_0) {
+    inline arma::mat rzeroQ(const arma::field<arma::mat>& Z, const arma::mat& F) {
         typedef SEXP(*Ptr_rzeroQ)(SEXP,SEXP);
         static Ptr_rzeroQ p_rzeroQ = NULL;
         if (p_rzeroQ == NULL) {
@@ -455,7 +455,7 @@ namespace bsvarSIGNs {
         RObject rcpp_result_gen;
         {
             RNGScope RCPP_rngScope_gen;
-            rcpp_result_gen = p_rzeroQ(Shield<SEXP>(Rcpp::wrap(Z)), Shield<SEXP>(Rcpp::wrap(irf_0)));
+            rcpp_result_gen = p_rzeroQ(Shield<SEXP>(Rcpp::wrap(Z)), Shield<SEXP>(Rcpp::wrap(F)));
         }
         if (rcpp_result_gen.inherits("interrupted-error"))
             throw Rcpp::internal::InterruptedException();

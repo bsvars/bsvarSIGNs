@@ -9,36 +9,61 @@ using namespace Rcpp;
 using namespace arma;
 
 
-// Z_j * irf_0
+// Z_j * F, F the stacked impulse responses
 // [[Rcpp::interfaces(cpp)]]
 // [[Rcpp::export]]
 arma::field<arma::mat> ZIRF(
     const arma::field<arma::mat>& Z,
-    const arma::mat&              irf_0
+    const arma::mat&              F
 ) {
   
   arma::field<arma::mat> ZIRF(Z.n_elem);
   
   for (int j=0; j<Z.n_elem; j++) {
-    ZIRF(j) = Z(j) * irf_0;
+    ZIRF(j) = Z(j) * F;
   }
   
   return ZIRF;
 }
 
 
-// Zero restrictions
+// Stacked impulse responses F = [Theta_0; Theta_1; ...; Theta_H] given the
+// reduced-form B and the impact Theta_0, where H + 1 = Z_j.n_cols / N
+// [[Rcpp::interfaces(cpp)]]
+// [[Rcpp::export]]
+arma::mat stacked_irf(
+    const arma::field<arma::mat>& Z,
+    const arma::mat&              B,
+    const arma::mat&              Theta0,
+    const int                     p
+) {
+  int  N   = Theta0.n_cols;
+  int  H   = Z(0).n_cols / N - 1;
+  
+  cube irf = ir1_cpp(B, Theta0, H, p);
+  
+  mat  F(N * (H + 1), N);
+  for (int h=0; h<=H; h++) {
+    F.rows(h * N, (h + 1) * N - 1) = irf.slice(h);
+  }
+  
+  return F;
+}
+
+
+// Zero restrictions Z_j F(A0, Aplus) e_j, j = 1, ..., N (ARRW, 2018)
 // [[Rcpp::interfaces(cpp)]]
 // [[Rcpp::export]]
 arma::colvec zero_restrictions(
     const arma::field<arma::mat>& Z,
-    const arma::colvec            vec_structural
+    const arma::mat&              A0,
+    const arma::mat&              Aplus,
+    const int                     p
 ) {
-  int N  = Z(0).n_cols;
-
-  mat A0 = reshape(vec_structural.rows(0, N * N - 1), N, N);
+  mat B = Aplus * inv(A0);
+  mat F = stacked_irf(Z, B, inv(A0.t()), p);
   
-  arma::field<arma::mat> ZF = ZIRF(Z, inv(A0.t()));
+  arma::field<arma::mat> ZF = ZIRF(Z, F);
   
   vec z;
   for (int j=0; j<ZF.n_elem; j++) {
@@ -50,7 +75,7 @@ arma::colvec zero_restrictions(
 }
 
 
-// rows whose null space contains q_j: q_1, ..., q_{j-1} and Z_j * irf_0
+// rows whose null space contains q_j: q_1, ..., q_{j-1} and Z_j * F
 arma::mat M_j_rows(
     const arma::field<arma::mat>& ZF,
     const arma::mat&              Q,
@@ -88,7 +113,8 @@ arma::mat W_j_fixed(
 arma::colvec g_fh(
     const arma::field<arma::mat>& Z,
     const arma::mat&              A0,
-    const arma::mat&              Aplus
+    const arma::mat&              Aplus,
+    const int                     p
 ) {
   int N     = A0.n_rows;
   mat B     = Aplus * inv(A0);
@@ -96,7 +122,7 @@ arma::colvec g_fh(
   mat irf_0 = chol(Sigma, "lower");
   mat Q     = irf_0.t() * A0;
   
-  arma::field<arma::mat> ZF = ZIRF(Z, irf_0);
+  arma::field<arma::mat> ZF = ZIRF(Z, stacked_irf(Z, B, irf_0, p));
   
   colvec out = join_vert(vectorise(B), vectorise(Sigma));
   
@@ -121,36 +147,25 @@ arma::colvec g_fh(
 }
 
 
-// g ∘ f_h with vectorized input
-// [[Rcpp::interfaces(cpp)]]
-// [[Rcpp::export]]
-arma::colvec g_fh_vec(
-    const arma::field<arma::mat>& Z,
-    const arma::colvec            vec_structural
-) {
-  int N = Z(0).n_cols;
-  int M = vec_structural.n_rows;
-  int K = (M - N*N)/N;
-  
-  mat A0    = reshape(vec_structural.rows(0, N*N-1), N, N);
-  mat Aplus = reshape(vec_structural.rows(N*N, M-1), K, N);
-  
-  return g_fh(Z, A0, Aplus);
-}
-
-
 // log volume element
 // [[Rcpp::interfaces(cpp)]]
 // [[Rcpp::export]]
 double log_volume_element(
     const arma::field<arma::mat>& Z,
     const arma::mat&              A0,
-    const arma::mat&              Aplus
+    const arma::mat&              Aplus,
+    const int                     p
 ) {
+  int N = A0.n_rows;
+  int K = Aplus.n_rows;
+  
   colvec vec_structural = join_vert(vectorise(A0), vectorise(Aplus));
   
-  mat Dz  = Df([Z](const colvec& x) { return zero_restrictions(Z, x); }, vec_structural);
-  mat Dgf = Df([Z](const colvec& x) { return g_fh_vec(Z, x); }, vec_structural);
+  auto A0_of    = [N](const colvec& x) { return reshape(x.rows(0, N*N-1), N, N); };
+  auto Aplus_of = [N, K](const colvec& x) { return reshape(x.rows(N*N, N*N+K*N-1), K, N); };
+  
+  mat Dz  = Df([&](const colvec& x) { return zero_restrictions(Z, A0_of(x), Aplus_of(x), p); }, vec_structural);
+  mat Dgf = Df([&](const colvec& x) { return g_fh(Z, A0_of(x), Aplus_of(x), p); }, vec_structural);
   
   mat DN  = Dgf * null(Dz);
   
@@ -165,7 +180,8 @@ double log_weight_zero(
     const arma::field<arma::mat>& Z,
     const arma::mat&              B,
     const arma::mat&              h_invp,
-    const arma::mat&              Q
+    const arma::mat&              Q,
+    const int                     p
 ) {
   int K     = B.n_rows;
   int N     = Q.n_cols;
@@ -175,7 +191,7 @@ double log_weight_zero(
   mat Aplus = B * A0;
   
   double log_ve_f   = -(2*N+K+1) * log_det(A0).real();
-  double log_ve_gfz = log_volume_element(Z, A0, Aplus);
+  double log_ve_gfz = log_volume_element(Z, A0, Aplus, p);
   
   return log_ve_f - log_ve_gfz;
 }
@@ -186,16 +202,16 @@ double log_weight_zero(
 // [[Rcpp::export]]
 arma::mat rzeroQ(
     const arma::field<arma::mat>& Z,
-    const arma::mat&              irf_0
+    const arma::mat&              F
 ) {
-  // Algorithm 2 in ARRW (2018)
-  int N = irf_0.n_rows;
+  // Algorithm 2 in ARRW (2018), F = F(B, Sigma, I) the stacked impulse responses
+  int N = F.n_cols;
   
   int    z_j;
   colvec x_j, w_j, q_j;
   mat    Q, Z_j, M_j, K_j;
   
-  arma::field<arma::mat> ZF = ZIRF(Z, irf_0);
+  arma::field<arma::mat> ZF = ZIRF(Z, F);
   
   for (int j=0; j<Z.n_elem; j++) {
     z_j = Z(j).n_rows;

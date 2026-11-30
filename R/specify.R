@@ -73,39 +73,29 @@ specify_narrative = function(start, periods = 1, type = "S", sign = 1, shock = 1
 }
 
 # construct Z_j matrices
+# Z_j selects the zero-restricted rows of the stacked impulse responses
+# F = [Theta_0; Theta_1; ...; Theta_H] (ARRW, 2018), H the last horizon with a zero
 get_Z = function(sign_irf) {
-  h = dim(sign_irf)[3]
-  if (h >= 2) {
-    test = sign_irf[, , 2:h]
-    if (any(test[!is.na(test)] == 0)) {
-      stop("Zero restrictions are not allowed for horizons >= 1")
-    }
-  }
-  
-  zero_irf = sign_irf[, , 1] == 0
-  zero_irf[is.na(zero_irf)] = 0
+  zero_irf = !is.na(sign_irf) & sign_irf == 0
   
   if (sum(zero_irf) == 0) {
     return(NULL)
   }
   
   N = dim(zero_irf)[2]
+  H = max(which(apply(zero_irf, 3, any)))
   
   Z = list()
   for (j in 1:N) {
-    Z_j          = diag(zero_irf[, j])  
-    nonzero_rows = rowSums(Z_j) > 0
-    Z_j          = as.matrix(Z_j[nonzero_rows, ])
+    rows = which(zero_irf[, j, 1:H])   # row (h - 1) * N + i of F
+    Z_j  = matrix(0, length(rows), N * H)
+    Z_j[cbind(seq_along(rows), rows)] = 1
     
-    if (dim(Z_j)[2] == 1) {
-      Z_j = as.matrix(t(Z_j))
-    }
-    
-    if (dim(Z_j)[1] > N-j) {
+    if (nrow(Z_j) > N - j) {
       stop("Too many zero restrictions for shock ", j)
     }
     
-    Z[[j]]       = Z_j
+    Z[[j]] = Z_j
   }
   
   Z
@@ -682,9 +672,7 @@ specify_bsvarSIGN = R6::R6Class(
       verify_all(N, sign_irf, sign_narrative, sign_structural)
       
       if (num_foreign_vars > 0) {
-        zero_irf = sign_irf[, , 1] == 0
-        zero_irf[is.na(zero_irf)] = 0
-        if (sum(zero_irf) > 0) {
+        if (any(sign_irf[!is.na(sign_irf)] == 0)) {
           stop("Zero restrictions are not supported for Small Open Economy (SOE) models.")
         }
       }
