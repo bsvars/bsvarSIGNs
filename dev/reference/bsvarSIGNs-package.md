@@ -57,11 +57,8 @@ imposing:
 
 - sign restrictions on the structural matrix \\B\\,
 
-- sign and zero restrictions on the zero-horizon impulse responses
-  \\\Theta_0 = B^{-1}\\,
-
-- sign restrictions on the impulse responses at other horizons
-  \\\Theta_i\\ for \\i = 1, 2, \ldots\\,
+- sign and zero restrictions on the impulse responses \\\Theta_i\\ for
+  \\i = 0, 1, 2, \ldots\\, where \\\Theta_0 = B^{-1}\\,
 
 - sign restrictions on selected structural shocks \\u_t\\,
 
