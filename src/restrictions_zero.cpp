@@ -161,8 +161,10 @@ double log_volume_element(
   
   colvec vec_structural = join_vert(vectorise(A0), vectorise(Aplus));
   
-  auto A0_of    = [N](const colvec& x) { return reshape(x.rows(0, N*N-1), N, N); };
-  auto Aplus_of = [N, K](const colvec& x) { return reshape(x.rows(N*N, N*N+K*N-1), K, N); };
+  // return mat explicitly: an Armadillo expression returned via auto would
+  // reference the temporary x.rows() after it is destroyed
+  auto A0_of    = [N](const colvec& x) -> mat { return reshape(x.rows(0, N*N-1), N, N); };
+  auto Aplus_of = [N, K](const colvec& x) -> mat { return reshape(x.rows(N*N, N*N+K*N-1), K, N); };
   
   mat Dz  = Df([&](const colvec& x) { return zero_restrictions(Z, A0_of(x), Aplus_of(x), p); }, vec_structural);
   mat Dgf = Df([&](const colvec& x) { return g_fh(Z, A0_of(x), Aplus_of(x), p); }, vec_structural);
