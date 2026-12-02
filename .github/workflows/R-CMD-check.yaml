@@ -11,6 +11,7 @@ name: R-CMD-check
 jobs:
   R-CMD-check:
     runs-on: ${{ matrix.config.os }}
+    timeout-minutes: 120
 
     name: ${{ matrix.config.os }} (${{ matrix.config.r }})
 
@@ -46,10 +47,13 @@ jobs:
       - uses: r-lib/actions/setup-tinytex@v2
       - run: tlmgr --version
 
+      # pdfpages is used by vignettes/bsvarSIGNs_vignette.Rnw; install from CTAN
+      # with a timeout, as downloads from the default mirror can stall for hours
       - name: Install additional LaTeX packages
+        timeout-minutes: 15
         run: |
-          tlmgr update --self
-          tlmgr install pdfpages pdflscape
+          tlmgr option repository https://mirror.ctan.org/systems/texlive/tlnet
+          tlmgr install pdfpages
           tlmgr list --only-installed
 
       - uses: r-lib/actions/check-r-package@v2
