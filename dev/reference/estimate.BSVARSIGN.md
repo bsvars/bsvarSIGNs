@@ -68,15 +68,6 @@ distribution generated via Gibbs sampler containing:
   a `5xS` matrix with the posterior draws for the hyper-parameters of
   the hierarchical prior distribution
 
-- skipped:
-
-  an integer of the total skipped iterations, the Gibbs sampler performs
-  a total of S+skipped iterations, when the sampler does not find a
-  valid rotation matrix `Q` within `max_tries`, the current iteration is
-  skipped (i.e. the current draw of `A,B` is not saved). A message is
-  shown when skipped/(skipped+S/thin) \> 0.05, where S/thin is the total
-  number of draws returned.
-
 `last_draw` an object of class BSVARSIGN with the last draw of the
 current MCMC run as the starting value to be passed to the continuation
 of the MCMC estimation using `estimate()`.
