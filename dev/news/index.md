@@ -2,7 +2,9 @@
 
 ## bsvarSIGNs (development version)
 
-## bsvarSIGNs 3.0.0
+1.  Fixed bugs in the narrative sign restrictions code
+2.  Small open economy models can now be combined with zero restrictions
+    on impulse responses
 
 ## bsvarSIGNs 3.0
 

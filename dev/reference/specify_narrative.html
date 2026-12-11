@@ -51,11 +51,11 @@
 
 
 <dl><dt id="arg-start">start<a class="anchor" aria-label="anchor" href="#arg-start"></a></dt>
-<dd><p>positive integer - the period in which the narrative starts (greater than the number of lags).</p></dd>
+<dd><p>positive integer - the period in which the narrative starts, as a row of the data including the first p lags (greater than the number of lags), e.g. October 1979 is row 178 of monetary.</p></dd>
 
 
 <dt id="arg-periods">periods<a class="anchor" aria-label="anchor" href="#arg-periods"></a></dt>
-<dd><p>positive integer - the number of periods the narrative restriction lasts.</p></dd>
+<dd><p>positive integer - the number of periods the narrative restriction lasts. For type "S" the sign restriction applies to the shock in every period; for types "A" and "B" it applies to the cumulative contribution of the shocks from period start to start + periods - 1, as in Antolín-Díaz &amp; Rubio-Ramírez (2018).</p></dd>
 
 
 <dt id="arg-type">type<a class="anchor" aria-label="anchor" href="#arg-type"></a></dt>
@@ -88,7 +88,7 @@ of shock to var is the greater/less than the sum of all other shocks.</p></dd>
     <h2 id="ref-examples">Examples<a class="anchor" aria-label="anchor" href="#ref-examples"></a></h2>
     <div class="sourceCode"><pre class="sourceCode r"><code><span class="r-in"><span><span class="co"># specify a narrative restriction</span></span></span>
 <span class="r-in"><span><span class="va">narrative</span>       <span class="op">=</span> <span class="fu">specify_narrative</span><span class="op">(</span></span></span>
-<span class="r-in"><span>                    start <span class="op">=</span> <span class="fl">166</span>, </span></span>
+<span class="r-in"><span>                    start <span class="op">=</span> <span class="fl">178</span>, </span></span>
 <span class="r-in"><span>                    periods <span class="op">=</span> <span class="fl">1</span>, </span></span>
 <span class="r-in"><span>                    type <span class="op">=</span> <span class="st">"S"</span>, </span></span>
 <span class="r-in"><span>                    sign <span class="op">=</span> <span class="fl">1</span>, </span></span>

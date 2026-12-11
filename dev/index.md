@@ -239,10 +239,11 @@ sign_irf       = matrix(NA, 6, 6)
 sign_irf[, 1]  = c(NA, -1, -1, NA, -1, 1)
 sign_irf       = array(sign_irf, dim = c(6, 6, 6))
 
-# + narrative sign restriction: the shock is positive in October 1979
+# + narrative sign restrictions (ADRR 2018, restrictions 4 and 5): in October 1979
+#   (row 178 of monetary) the shock is positive and the overwhelming driver of fedfunds
 sign_narrative = list(
-  specify_narrative(start = 166, periods = 1, type = "S", sign = 1, shock = 1)
-  # specify_narrative(start = 166, periods = 1, type = "B", sign = 1, shock = 1, var = 6)
+  specify_narrative(start = 178, periods = 1, type = "S", sign = 1, shock = 1),
+  specify_narrative(start = 178, periods = 1, type = "B", sign = 1, shock = 1, var = 6)
 )
 
 # specify the model

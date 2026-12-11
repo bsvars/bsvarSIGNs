@@ -453,7 +453,7 @@ spec$get_prior()
 #>     delta.scale: 0.618033988749895
 #>     delta.shape: 2.61803398874989
 #>     get_prior: function () 
-#>     hyper: 1 1 0.2 6.63317874241948e-05 0.00655120654435638 1.68010 ...
+#>     hyper: 1 1 0.2 6.63317874236152e-05 0.00655120654449837 1.68010 ...
 #>     initialize: function (data, p, exogenous = NULL, stationary = rep(FALSE, 
 #>     lambda.scale: 0.540312423743285
 #>     lambda.shape: 1.37015621187164
