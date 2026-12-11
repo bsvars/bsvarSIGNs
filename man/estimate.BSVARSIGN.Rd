@@ -24,12 +24,6 @@ An object of class \code{PosteriorBSVARSIGN} containing the Bayesian estimation 
  \item{A}{an \code{NxKxS} array with the posterior draws for matrix \eqn{A}}
  \item{B}{an \code{NxNxS} array with the posterior draws for matrix \eqn{B}}
  \item{hyper}{a \code{5xS} matrix with the posterior draws for the hyper-parameters of the hierarchical prior distribution}
- \item{skipped}{an integer of the total skipped iterations,
- the Gibbs sampler performs a total of S+skipped iterations,
- when the sampler does not find a valid rotation matrix \code{Q} within \code{max_tries},
- the current iteration is skipped (i.e. the current draw of \code{A,B} is not saved).
- A message is shown when skipped/(skipped+S/thin) > 0.05, where S/thin is the total number of draws returned.
- }
 }
 
 \code{last_draw} an object of class BSVARSIGN with the last draw of the current MCMC run as the starting value to be passed to the continuation of the MCMC estimation using \code{estimate()}.

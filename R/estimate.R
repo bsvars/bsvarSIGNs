@@ -47,12 +47,6 @@
 #'  \item{A}{an \code{NxKxS} array with the posterior draws for matrix \eqn{A}}
 #'  \item{B}{an \code{NxNxS} array with the posterior draws for matrix \eqn{B}}
 #'  \item{hyper}{a \code{5xS} matrix with the posterior draws for the hyper-parameters of the hierarchical prior distribution}
-#'  \item{skipped}{an integer of the total skipped iterations,
-#'  the Gibbs sampler performs a total of S+skipped iterations,
-#'  when the sampler does not find a valid rotation matrix \code{Q} within \code{max_tries},
-#'  the current iteration is skipped (i.e. the current draw of \code{A,B} is not saved).
-#'  A message is shown when skipped/(skipped+S/thin) > 0.05, where S/thin is the total number of draws returned.
-#'  }
 #' }
 #' 
 #' \code{last_draw} an object of class BSVARSIGN with the last draw of the current MCMC run as the starting value to be passed to the continuation of the MCMC estimation using \code{estimate()}. 
@@ -113,7 +107,7 @@ estimate.BSVARSIGN = function(specification, S, thin = 1, show_progress = TRUE) 
   Y                   = t(data_matrices$Y)
   X                   = t(data_matrices$X)
   
-  Z                   = get_Z(identification$sign_irf)
+  Z                   = get_Z(identification$sign_irf, specification$num_foreign_vars)
   sign                = identification$sign_irf
   sign[is.na(sign)]   = 0
   
@@ -175,7 +169,7 @@ estimate_par = function(specification, S, thin = 1, show_progress = TRUE, mc.cor
   Y                   = t(data_matrices$Y)
   X                   = t(data_matrices$X)
   
-  Z                   = get_Z(identification$sign_irf)
+  Z                   = get_Z(identification$sign_irf, specification$num_foreign_vars)
   sign                = identification$sign_irf
   sign[is.na(sign)]   = 0
   

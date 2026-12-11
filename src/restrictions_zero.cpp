@@ -75,14 +75,29 @@ arma::colvec zero_restrictions(
 }
 
 
-// rows whose null space contains q_j: q_1, ..., q_{j-1} and Z_j * F
+// Order in which the shocks are processed by rzeroQ() and g_fh(): by number
+// of zero restrictions, most first (stable), so that the k-th processed shock
+// has at most N - k restrictions (ARRW, 2018). This is the identity when the
+// shocks are already ordered this way.
+arma::uvec zero_order(
+    const arma::field<arma::mat>& Z
+) {
+  vec z(Z.n_elem);
+  for (uword j=0; j<Z.n_elem; j++) z(j) = Z(j).n_rows;
+  return stable_sort_index(z, "descend");
+}
+
+
+// rows whose null space contains q_j: the already processed columns of Q
+// (indices done) and Z_j * F
 arma::mat M_j_rows(
     const arma::field<arma::mat>& ZF,
     const arma::mat&              Q,
+    const arma::uvec&             done,
     const int                     j
 ) {
-  if (j == 0) return ZF(0);
-  return join_horiz(Q.cols(0, j-1), ZF(j).t()).t();
+  if (done.n_elem == 0) return ZF(j);
+  return join_horiz(Q.cols(done), ZF(j).t()).t();
 }
 
 
@@ -126,14 +141,16 @@ arma::colvec g_fh(
   
   colvec out = join_vert(vectorise(B), vectorise(Sigma));
   
-  int    s;
+  uvec   order = zero_order(Z);
+  int    s, j;
   mat    M_j, K, R, K_j;
   colvec w_j;
-  for (int j=0; j<ZF.n_elem; j++) {
-    M_j = M_j_rows(ZF, Q, j);
+  for (uword k=0; k<order.n_elem; k++) {
+    j   = order(k);
+    M_j = M_j_rows(ZF, Q, order.head(k), j);
     s   = N - M_j.n_rows;
     
-    qr(K, R, join_vert(M_j, W_j_fixed(s, N, j)).t());
+    qr(K, R, join_vert(M_j, W_j_fixed(s, N, k)).t());
     for (int i=0; i<N; i++) {
       if (R(i, i) < 0) K.col(i) *= -1;
     }
@@ -209,22 +226,23 @@ arma::mat rzeroQ(
   // Algorithm 2 in ARRW (2018), F = F(B, Sigma, I) the stacked impulse responses
   int N = F.n_cols;
   
-  int    z_j;
-  colvec x_j, w_j, q_j;
-  mat    Q, Z_j, M_j, K_j;
+  int    z_j, j;
+  colvec x_j, w_j;
+  mat    Q(N, N, fill::zeros), M_j, K_j;
   
   arma::field<arma::mat> ZF = ZIRF(Z, F);
+  uvec   order = zero_order(Z);
   
-  for (int j=0; j<Z.n_elem; j++) {
+  for (uword k=0; k<order.n_elem; k++) {
+    j   = order(k);
     z_j = Z(j).n_rows;
     
-    x_j = colvec(N-j-z_j, fill::randn);
+    x_j = colvec(N-k-z_j, fill::randn);
     w_j = x_j / sqrt(sum(square(x_j)));
     
-    M_j = join_horiz(Q, (ZF(j).t())).t();
+    M_j = M_j_rows(ZF, Q, order.head(k), j);
     K_j = null(M_j);
-    q_j = K_j * w_j;
-    Q   = join_horiz(Q, q_j);
+    Q.col(j) = K_j * w_j;
   }
   
   return Q;

@@ -106,7 +106,14 @@ arma::field<arma::mat> sample_Q(
       log_w += log_weight_narrative(T, sign_narrative, irf);  
     }
     if (has_zero) {
+      // includes the SOE block zeros, which get_Z() adds to Z when Nf > 0
       log_w += log_weight_zero(Z, B, h_invp, Q, p);
+    } else if (Nf > 0) {
+      // SOE block exogeneity Theta0[f, d] = 0 as ARRW zero restrictions:
+      // relative to Q uniform on O(Nf) x O(Nd) the weight is
+      // |Sigma_{d.f}|^{Nf/2} = det(L_dd)^Nf, L = chol_Sigma
+      vec diag_L = chol_Sigma.diag();
+      log_w += Nf * accu(log(diag_L.subvec(Nf, N - 1)));
     }
     log_w_out = log_w;
   }

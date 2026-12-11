@@ -74,15 +74,28 @@ specify_narrative = function(start, periods = 1, type = "S", sign = 1, shock = 1
 
 # construct Z_j matrices
 # Z_j selects the zero-restricted rows of the stacked impulse responses
-# F = [Theta_0; Theta_1; ...; Theta_H] (ARRW, 2018), H the last horizon with a zero
-get_Z = function(sign_irf) {
+# F = [Theta_0; Theta_1; ...; Theta_H] (ARRW, 2018), H the last horizon with a zero.
+# In a small open economy model (Nf > 0), B_r = 0 and the block exogeneity
+# zeros Theta_0[1:Nf, (Nf+1):N] = 0 imply Theta_h[1:Nf, (Nf+1):N] = 0 at every
+# horizon, so zeros there are dropped. If other zero restrictions remain, the
+# block exogeneity zeros are added, so that all zero restrictions on impulse
+# responses are treated as in ARRW (2018); otherwise NULL is returned and the
+# block structure is imposed by sampling Q block diagonal.
+get_Z = function(sign_irf, Nf = 0) {
   zero_irf = !is.na(sign_irf) & sign_irf == 0
-  
+  N        = dim(zero_irf)[2]
+
+  if (Nf > 0) {
+    zero_irf[1:Nf, (Nf + 1):N, ] = FALSE
+  }
+
   if (sum(zero_irf) == 0) {
     return(NULL)
   }
-  
-  N = dim(zero_irf)[2]
+
+  if (Nf > 0) {
+    zero_irf[1:Nf, (Nf + 1):N, 1] = TRUE
+  }
   H = max(which(apply(zero_irf, 3, any)))
   
   Z = list()
@@ -90,12 +103,16 @@ get_Z = function(sign_irf) {
     rows = which(zero_irf[, j, 1:H])   # row (h - 1) * N + i of F
     Z_j  = matrix(0, length(rows), N * H)
     Z_j[cbind(seq_along(rows), rows)] = 1
-    
-    if (nrow(Z_j) > N - j) {
-      stop("Too many zero restrictions for shock ", j)
-    }
-    
     Z[[j]] = Z_j
+  }
+  
+  # shocks are processed by number of zero restrictions, most first, and the
+  # k-th processed shock can have at most N - k restrictions (ARRW, 2018)
+  z = sort(sapply(Z, nrow), decreasing = TRUE)
+  if (any(z > N - seq_len(N))) {
+    stop("Too many zero restrictions: with shocks ordered by their number of zero restrictions, ",
+         "the k-th shock can have at most N - k of them",
+         if (Nf > 0) " (including the block exogeneity zeros of the small open economy model)")
   }
   
   Z
@@ -670,12 +687,6 @@ specify_bsvarSIGN = R6::R6Class(
         sign_irf = array(sign_irf, dim = c(dim(sign_irf), 1))
       }
       verify_all(N, sign_irf, sign_narrative, sign_structural)
-      
-      if (num_foreign_vars > 0) {
-        if (any(sign_irf[!is.na(sign_irf)] == 0)) {
-          stop("Zero restrictions are not supported for Small Open Economy (SOE) models.")
-        }
-      }
       
       private$hyper_mu             = hyper_mu
       private$hyper_delta          = hyper_delta
