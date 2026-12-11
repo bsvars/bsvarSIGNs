@@ -68,6 +68,7 @@ arma::field<arma::mat> sample_Q(
   
   bool   success       = false;
   mat    shocks;
+  cube   irf_Q;  // structural irf, irf.slice(h) * Q, used by narrative restrictions
   while (n_tries < max_tries && !success) {
     if (has_zero) {
       Q = rzeroQ(Z, F);
@@ -90,7 +91,10 @@ arma::field<arma::mat> sample_Q(
       if (!has_narrative) {
         success = true;
       } else {
-        success = match_sign_narrative(shocks, sign_narrative, irf);
+        // historical decompositions combine structural shocks with structural irfs
+        irf_Q = irf;
+        irf_Q.each_slice([&Q](mat& irf_h) { irf_h = irf_h * Q; });
+        success = match_sign_narrative(shocks, sign_narrative, irf_Q);
       }
     }
     
@@ -103,7 +107,7 @@ arma::field<arma::mat> sample_Q(
   } else {
     double log_w = 0;
     if (has_narrative) {
-      log_w += log_weight_narrative(T, sign_narrative, irf);  
+      log_w += log_weight_narrative(T, sign_narrative, irf_Q);
     }
     if (has_zero) {
       // includes the SOE block zeros, which get_Z() adds to Z when Nf > 0

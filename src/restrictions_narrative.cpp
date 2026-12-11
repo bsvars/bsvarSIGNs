@@ -1,4 +1,3 @@
-
 #include <RcppArmadillo.h>
 
 #include "utils_bsvarsigns.h"
@@ -19,50 +18,49 @@ bool match_sign_narrative(
   
   bool is_greater;
   
-  int type, var_i, shock_j, t, h;
+  int type, var_i, shock_j, t, h, N = Epsilon.n_rows;
   
-  mat one, epsilon, hd, hd_j;
+  vec hd;
+  double hd_j;
   
   for (int k=0; k<sign_narrative.n_rows; k++) {
     
     // sign_narrative: | type | sign | var_i | shock_j | start | horizons |
     type        = sign_narrative(k, 0);
     is_greater  = sign_narrative(k, 1) == 1;
-    var_i       = sign_narrative(k, 2);
     shock_j     = sign_narrative(k, 3) - 1;
-    t           = sign_narrative(k, 4);
+    t           = sign_narrative(k, 4) - 1;
     h           = sign_narrative(k, 5);
     
-    one         = ones(1, h + 1);
-    if (!is_greater) {
-      // if restriction is smaller than zero
-      one       = -one;
-    }
-    
     if (type == 1) {
-      // narrative sign restrictions on structural shocks
-      epsilon = Epsilon.submat(shock_j, t - 1, shock_j, t + h - 1);
-      
-      if (!match_sign(epsilon, one)) {
-        return false;
+      // narrative sign restrictions on structural shocks in periods t, ..., t + h
+      for (int s=t; s<=t+h; s++) {
+        if (( is_greater && !(Epsilon(shock_j, s) > 0)) ||
+            (!is_greater && !(Epsilon(shock_j, s) < 0))) {
+          return false;
+        }
       }
     } else {
-      // narrative sign restrictions on historical decomposition
-      hd   = abs(hd1_cpp(var_i, t, h, Epsilon, irf));
-      hd_j = hd.row(shock_j);
+      // narrative sign restrictions on historical decomposition: the cumulative
+      // contribution of each shock to var_i from period t to t + h (ADRR, 2018, eq. 6-9)
+      // H_{i,j,t,t+h} = sum_{l=0}^{h} irf_l(i, j) * epsilon_{j, t+h-l}
+      var_i = sign_narrative(k, 2) - 1;  // NA for type S, so only read here
+      hd = zeros(N);
+      for (int l=0; l<=h; l++) {
+        hd += irf.slice(l).row(var_i).t() % Epsilon.col(t + h - l);
+      }
+      hd   = abs(hd);
+      hd_j = hd(shock_j);
       hd.shed_row(shock_j);
       
       if (type == 2) {
-        // type A
-        if ( is_greater && !match_sign(hd_j - max(hd), one)) {
-          return false;
-        }
-        if (!is_greater && !match_sign(hd_j - min(hd), one)) {
-          return false;
-        }
-      } else if (          !match_sign(hd_j - sum(hd), one)) {
-        // type B
-        return false;
+        // type A: most (least) important contributor
+        if ( is_greater && !(hd_j > hd.max())) return false;
+        if (!is_greater && !(hd_j < hd.min())) return false;
+      } else {
+        // type B: overwhelming (negligible) contributor
+        if ( is_greater && !(hd_j > accu(hd))) return false;
+        if (!is_greater && !(hd_j < accu(hd))) return false;
       }
     }
   }
@@ -83,12 +81,14 @@ double log_weight_narrative(
   
   double    n_success = 1e-6;
   
-  cube      Z(irf.n_rows, sign_narrative.col(5).max() + 1, M, fill::randn);
-  // cube      Z(irf.n_rows, T, M, fill::randn);
+  // the restrictions depend only on the shocks in periods first, ..., last,
+  // so simulate those and keep the dates of the restrictions relative to each other
+  // (ADRR, 2018, simulate the shocks of the whole sample)
+  vec       first     = sign_narrative.col(4);
+  vec       last      = sign_narrative.col(4) + sign_narrative.col(5);
+  sign_narrative.col(4) -= first.min() - 1;
   
-  // change all starting period to the first period
-  // since we use the same M draws for all narrative restrictions
-  sign_narrative.col(4) = ones(sign_narrative.n_rows, 1);
+  cube      Z(irf.n_rows, last.max() - first.min() + 1, M, fill::randn);
   
   for (int m=0; m<M; m++) {
     if (match_sign_narrative(Z.slice(m), sign_narrative, irf)) {

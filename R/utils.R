@@ -12,12 +12,15 @@ importance_sampling <- function(posterior) {
   
   S <- length(w)
   indices <- sample(seq_len(S), S, replace = TRUE, prob = w)
-  
-  posterior$posterior$A      = posterior$posterior$A[, , indices]
-  posterior$posterior$B      = posterior$posterior$B[, , indices]
-  posterior$posterior$hyper  = posterior$posterior$hyper[, indices]
-  posterior$posterior$Q      = posterior$posterior$Q[, , indices]
-  posterior$posterior$Sigma  = posterior$posterior$Sigma[, , indices]
-  posterior$posterior$Theta0 = posterior$posterior$Theta0[, , indices]
+
+  # resample every posterior object stored with draws along its last dimension
+  # (hyper, A, B, Q, Sigma, Theta0, shocks, sigma, ...)
+  for (name in setdiff(names(posterior$posterior), "ess")) {
+    x <- posterior$posterior[[name]]
+    d <- dim(x)
+    if (is.null(d) || d[length(d)] != S) next
+    index <- c(rep(list(TRUE), length(d) - 1), list(indices))
+    posterior$posterior[[name]] <- do.call(`[`, c(list(x), index, drop = FALSE))
+  }
   return(posterior)
 }
