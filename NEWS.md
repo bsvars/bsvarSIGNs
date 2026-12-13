@@ -2,6 +2,7 @@
 
 1. Fixed bugs in the narrative sign restrictions code
 2. Small open economy models can now be combined with zero restrictions on impulse responses
+3. `compute_impulse_responses()` computes cumulative impulse responses with the new argument `cumulative = TRUE`, the argument added to the generic in **bsvars** [bsvars#173](https://github.com/bsvars/bsvars/issues/173) [by Fei Shang](https://github.com/lcq110)
 
 # bsvarSIGNs 3.0
 

@@ -38,6 +38,16 @@ arma::field<arma::cube> bsvarSIGNs_ir (
 );
 
 
+arma::field<arma::cube> bsvarSIGNs_ir_cumulative (
+    arma::cube&   posterior_B,        // (K, N, S)
+    arma::cube&   posterior_Theta0,   // (N, N, S)
+    const int     horizon,
+    const int     p,
+    const bool    standardise = false,
+    const bool    cumulative = false
+);
+
+
 arma::field<arma::cube> bsvarSIGNs_hd (
     arma::field<arma::cube>&    posterior_irf_T,    // output of bsvars_irf with irfs at T horizons
     arma::cube&                 structural_shocks,  // NxTxS output bsvars_structural_shocks

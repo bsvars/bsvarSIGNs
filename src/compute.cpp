@@ -94,6 +94,35 @@ arma::field<arma::cube> bsvarSIGNs_ir (
 
 
 
+// Cumulative-aware entry point. bsvarSIGNs_ir() above keeps its signature, so
+// packages compiled against earlier versions of bsvarSIGNs keep working.
+// [[Rcpp::interfaces(cpp)]]
+// [[Rcpp::export]]
+arma::field<arma::cube> bsvarSIGNs_ir_cumulative (
+    arma::cube&   posterior_B,        // (K, N, S)
+    arma::cube&   posterior_Theta0,   // (N, N, S)
+    const int     horizon,
+    const int     p,
+    const bool    standardise = false,
+    const bool    cumulative = false
+) {
+
+  field<cube>     irfs = bsvarSIGNs_ir( posterior_B, posterior_Theta0, horizon, p, standardise );
+
+  if ( cumulative ) {
+    const int     S = irfs.n_elem;
+    for (int s=0; s<S; s++) {
+      for (int h=1; h<horizon + 1; h++) {
+        irfs(s).slice(h) += irfs(s).slice(h - 1);
+      } // END h loop
+    } // END s loop
+  }
+
+  return irfs;
+} // END bsvarSIGNs_ir_cumulative
+
+
+
 // [[Rcpp::interfaces(cpp)]]
 // [[Rcpp::export]]
 arma::field<arma::cube> bsvarSIGNs_hd (
