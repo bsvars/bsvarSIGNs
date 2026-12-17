@@ -172,6 +172,27 @@ namespace bsvarSIGNs {
         return Rcpp::as<arma::field<arma::cube> >(rcpp_result_gen);
     }
 
+    inline arma::field<arma::cube> bsvarSIGNs_ir_cumulative(arma::cube& posterior_B, arma::cube& posterior_Theta0, const int horizon, const int p, const bool standardise = false, const bool cumulative = false) {
+        typedef SEXP(*Ptr_bsvarSIGNs_ir_cumulative)(SEXP,SEXP,SEXP,SEXP,SEXP,SEXP);
+        static Ptr_bsvarSIGNs_ir_cumulative p_bsvarSIGNs_ir_cumulative = NULL;
+        if (p_bsvarSIGNs_ir_cumulative == NULL) {
+            validateSignature("arma::field<arma::cube>(*bsvarSIGNs_ir_cumulative)(arma::cube&,arma::cube&,const int,const int,const bool,const bool)");
+            p_bsvarSIGNs_ir_cumulative = (Ptr_bsvarSIGNs_ir_cumulative)R_GetCCallable("bsvarSIGNs", "_bsvarSIGNs_bsvarSIGNs_ir_cumulative");
+        }
+        RObject rcpp_result_gen;
+        {
+            RNGScope RCPP_rngScope_gen;
+            rcpp_result_gen = p_bsvarSIGNs_ir_cumulative(Shield<SEXP>(Rcpp::wrap(posterior_B)), Shield<SEXP>(Rcpp::wrap(posterior_Theta0)), Shield<SEXP>(Rcpp::wrap(horizon)), Shield<SEXP>(Rcpp::wrap(p)), Shield<SEXP>(Rcpp::wrap(standardise)), Shield<SEXP>(Rcpp::wrap(cumulative)));
+        }
+        if (rcpp_result_gen.inherits("interrupted-error"))
+            throw Rcpp::internal::InterruptedException();
+        if (Rcpp::internal::isLongjumpSentinel(rcpp_result_gen))
+            throw Rcpp::LongjumpException(rcpp_result_gen);
+        if (rcpp_result_gen.inherits("try-error"))
+            throw Rcpp::exception(Rcpp::as<std::string>(rcpp_result_gen).c_str());
+        return Rcpp::as<arma::field<arma::cube> >(rcpp_result_gen);
+    }
+
     inline arma::field<arma::cube> bsvarSIGNs_hd(arma::field<arma::cube>& posterior_irf_T, arma::cube& structural_shocks, const bool show_progress = true) {
         typedef SEXP(*Ptr_bsvarSIGNs_hd)(SEXP,SEXP,SEXP);
         static Ptr_bsvarSIGNs_hd p_bsvarSIGNs_hd = NULL;

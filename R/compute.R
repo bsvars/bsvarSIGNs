@@ -144,9 +144,16 @@ compute_fitted_values.PosteriorBSVARSIGN <- function(posterior) {
 #' @param standardise a logical value. If \code{TRUE}, the impulse responses are standardised 
 #' so that the variables' own shocks at horizon 0 are equal to 1. Otherwise, the parameter estimates 
 #' determine this magnitude.
+#' @param cumulative a logical value. If \code{TRUE}, the cumulative impulse
+#' responses are returned, that is, for each posterior draw, the impulse
+#' responses summed over horizons from 0 to \code{h}. For variables in first
+#' differences, these are the impulse responses of their levels. Standardisation
+#' with \code{standardise = TRUE} applies at horizon 0 before cumulating.
 #' 
 #' @return An object of class PosteriorIR, that is, an \code{NxNx(horizon+1)xS} array with attribute PosteriorIR 
-#' containing \code{S} draws of the impulse responses.
+#' containing \code{S} draws of the impulse responses. If \code{cumulative = TRUE},
+#' the array contains the draws of the cumulative impulse responses and has the
+#' attribute \code{cumulative} set to \code{TRUE}.
 #'
 #' @seealso \code{\link{estimate.BSVARSIGN}}, \code{\link{summary}}, \code{\link{plot}}
 #'
@@ -183,7 +190,7 @@ compute_fitted_values.PosteriorBSVARSIGN <- function(posterior) {
 #' 
 #' 
 #' @export
-compute_impulse_responses.PosteriorBSVARSIGN <- function(posterior, horizon, standardise = FALSE) {
+compute_impulse_responses.PosteriorBSVARSIGN <- function(posterior, horizon, standardise = FALSE, cumulative = FALSE) {
   
   if ( 
     any(diag(posterior$last_draw$identification$sign_irf[,,1]) == 0) &
@@ -200,11 +207,12 @@ compute_impulse_responses.PosteriorBSVARSIGN <- function(posterior, horizon, sta
   p                 = posterior$last_draw$p
   S                 = dim(posterior_A)[3]
   
-  qqq               = .Call(`_bsvarSIGNs_bsvarSIGNs_ir`, posterior_A, posterior_Theta0, horizon, p, standardise)
+  qqq               = .Call(`_bsvarSIGNs_bsvarSIGNs_ir_cumulative`, posterior_A, posterior_Theta0, horizon, p, standardise, cumulative)
   
   irfs              = array(NA, c(N, N, horizon + 1, S))
   for (s in 1:S) irfs[,,,s] = qqq[s][[1]]
   class(irfs)       = "PosteriorIR"
+  if (cumulative) attr(irfs, "cumulative") = TRUE
   
   return(irfs)
 } # END compute_impulse_responses.PosteriorBSVARSIGN
