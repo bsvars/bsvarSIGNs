@@ -36,7 +36,7 @@ arma::field<arma::mat> bsvar_sign_single_draw_cpp(
   int post_nu = prior_nu + T;
   int n_tries;
 
-  double w, mu, delta, lambda;
+  double mu, delta, lambda;
 
   vec hyper, psi;
   vec prior_v = as<mat>(prior["V"]).diag();
@@ -133,10 +133,8 @@ arma::field<arma::mat> bsvar_sign_single_draw_cpp(
     n_tries++;
   }
 
-  w = std::exp(log_w);
-
   arma::field<arma::mat> out(9);
-  out(0) = arma::mat(1, 1, arma::fill::zeros); out(0)(0, 0) = w;
+  out(0) = arma::mat(1, 1, arma::fill::zeros); out(0)(0, 0) = log_w;
   out(1) = hyper;
   out(2) = B.t();
   out(3) = Q.t() * h_invp;
@@ -169,7 +167,7 @@ Rcpp::List bsvar_sign_par_cpp(
   );
 
   return List::create(
-      _["w"]      = as_scalar(draw(0)),
+      _["log_w"]  = as_scalar(draw(0)),
       _["hyper"]  = draw(1),
       _["A"]      = draw(2),
       _["B"]      = draw(3),
@@ -224,7 +222,7 @@ Rcpp::List bsvar_sign_cpp(
   
   mat        hypers = as<mat>(prior["hyper"]);
   
-  vec        posterior_w(S);
+  vec        posterior_log_w(S);
   mat        posterior_hyper(hypers.n_rows, S);
   cube       posterior_A(N, K, S);
   cube       posterior_B(N, N, S);
@@ -242,7 +240,7 @@ Rcpp::List bsvar_sign_cpp(
       p, Y, X, sign_irf, sign_narrative, sign_B, Z, Nf, prior, max_tries, idx
     );
     
-    posterior_w(s)            = as_scalar(draw(0));
+    posterior_log_w(s)        = as_scalar(draw(0));
     posterior_hyper.col(s)    = draw(1);
     posterior_A.slice(s)      = draw(2);
     posterior_B.slice(s)      = draw(3);
@@ -259,7 +257,7 @@ Rcpp::List bsvar_sign_cpp(
   
   return List::create(
     _["posterior"]  = List::create(
-      _["w"]        = posterior_w,
+      _["log_w"]    = posterior_log_w,
       _["hyper"]    = posterior_hyper,
       _["A"]        = posterior_A,
       _["B"]        = posterior_B,

@@ -270,7 +270,7 @@ estimate_par = function(specification, S, thin = 1, show_progress = TRUE, mc.cor
     flush(stdout())
   }
   
-  posterior_w      = matrix(NA, nrow = S, ncol = 1)
+  posterior_log_w  = matrix(NA, nrow = S, ncol = 1)
   posterior_hyper  = matrix(NA, nrow = nrow(prior$hyper), ncol = S)
   posterior_A      = array(NA, dim = c(N, K, S))
   posterior_B      = array(NA, dim = c(N, N, S))
@@ -278,10 +278,11 @@ estimate_par = function(specification, S, thin = 1, show_progress = TRUE, mc.cor
   posterior_Sigma  = array(NA, dim = c(N, N, S))
   posterior_Theta0 = array(NA, dim = c(N, N, S))
   posterior_shocks = array(NA, dim = c(N, T_obs, S))
+  posterior_sigma  = array(NA, dim = c(N, T_obs, S))
   
   for (s in 1:S) {
     res = results[[s]]
-    posterior_w[s, 1]     = res$w
+    posterior_log_w[s, 1] = res$log_w
     posterior_hyper[, s]  = res$hyper
     posterior_A[, , s]    = res$A
     posterior_B[, , s]    = res$B
@@ -289,18 +290,20 @@ estimate_par = function(specification, S, thin = 1, show_progress = TRUE, mc.cor
     posterior_Sigma[, , s] = res$Sigma
     posterior_Theta0[, , s]= res$Theta0
     posterior_shocks[, , s]= res$shocks
+    posterior_sigma[, , s] = res$sigma
   }
   
   qqq = list(
     posterior = list(
-      w      = posterior_w,
+      log_w  = posterior_log_w,
       hyper  = posterior_hyper,
       A      = posterior_A,
       B      = posterior_B,
       Q      = posterior_Q,
       Sigma  = posterior_Sigma,
       Theta0 = posterior_Theta0,
-      shocks = posterior_shocks
+      shocks = posterior_shocks,
+      sigma  = posterior_sigma
     ),
     last_draw = results[[S]]
   )

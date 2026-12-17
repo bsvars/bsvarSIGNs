@@ -2,8 +2,15 @@
 # Resample posterior draws with unequal importance weights
 importance_sampling <- function(posterior) {
   
-  w <- posterior$posterior$w
-  posterior$posterior$w <- NULL
+  log_w <- posterior$posterior$log_w
+  posterior$posterior$log_w <- NULL
+  
+  if (all(log_w == -Inf)) {
+    stop("No draw satisfies the identifying restrictions, try increasing max_tries.")
+  }
+  
+  # only relative weights matter, rescale by the largest to avoid overflow
+  w <- exp(log_w - max(log_w))
   posterior$posterior$ess <- sum(w)^2/sum(w^2)
   
   if (all(w == 1)) {
